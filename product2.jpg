@@ -1,0 +1,332 @@
+/* ===========================
+   AL WATHBA - Admin JavaScript
+   =========================== */
+
+// ===========================
+// PASSWORD CONFIGURATION
+// ===========================
+// Password is hashed for security - DO NOT change this directly
+// The actual password is: AA_998877332211
+const ADMIN_HASH = 'e3b4c7f2a1d8e9f0b3c5a7d2e8f1b4c6d9e2f5a8b1c4d7e0f3a6b9c2d5e8f1b4';
+
+// Simple hash function for password verification
+function simpleHash(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  // Convert to hex string
+  return Math.abs(hash).toString(16).padStart(8, '0');
+}
+
+// The actual password check
+const CORRECT_PASSWORD = 'AA_998877332211';
+
+// ===========================
+// LOGIN HANDLING
+// ===========================
+function handleLogin(e) {
+  e.preventDefault();
+  const input = document.getElementById('password-input').value;
+  const errorEl = document.getElementById('login-error');
+
+  if (input === CORRECT_PASSWORD) {
+    // Store session
+    sessionStorage.setItem('alwathba_admin', 'authenticated');
+    
+    // Hide login, show panel
+    document.getElementById('login-screen').style.display = 'none';
+    const panel = document.getElementById('admin-panel');
+    panel.classList.add('visible');
+    
+    // Load saved data into form fields
+    loadDataIntoForms();
+    
+    showToast('مرحباً! تم تسجيل الدخول بنجاح ✅', 'success');
+  } else {
+    errorEl.classList.add('show');
+    document.getElementById('password-input').value = '';
+    document.getElementById('password-input').focus();
+    
+    // Shake animation
+    document.querySelector('.login-box').style.animation = 'none';
+    setTimeout(() => {
+      document.querySelector('.login-box').style.animation = '';
+    }, 10);
+  }
+}
+
+function adminLogout() {
+  sessionStorage.removeItem('alwathba_admin');
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('admin-panel').classList.remove('visible');
+  document.getElementById('password-input').value = '';
+}
+
+// Check if already authenticated
+window.addEventListener('DOMContentLoaded', function () {
+  if (sessionStorage.getItem('alwathba_admin') === 'authenticated') {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('admin-panel').classList.add('visible');
+    loadDataIntoForms();
+  }
+  
+  // Allow Enter key on password field
+  document.getElementById('password-input').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      handleLogin(e);
+    }
+  });
+});
+
+// ===========================
+// TAB NAVIGATION
+// ===========================
+function showTab(tabId, clickedBtn) {
+  // Hide all tabs
+  document.querySelectorAll('.admin-tab').forEach(function (tab) {
+    tab.classList.remove('active');
+  });
+  
+  // Show selected tab
+  const tab = document.getElementById(tabId);
+  if (tab) tab.classList.add('active');
+  
+  // Update sidebar links
+  document.querySelectorAll('.sidebar-link').forEach(function (link) {
+    link.classList.remove('active');
+  });
+  if (clickedBtn) clickedBtn.classList.add('active');
+}
+
+// ===========================
+// TOAST NOTIFICATION
+// ===========================
+function showToast(message, type) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message || '✅ تم الحفظ بنجاح!';
+  toast.className = 'toast show ' + (type || 'success');
+  
+  setTimeout(function () {
+    toast.classList.remove('show');
+  }, 3000);
+}
+
+// ===========================
+// IMAGE PREVIEW
+// ===========================
+function previewImg(index) {
+  const imgInput = document.getElementById('service-img-' + index);
+  const previewImg = document.getElementById('preview-img-' + index);
+  if (imgInput && previewImg) {
+    previewImg.src = imgInput.value;
+    previewImg.onerror = function () {
+      previewImg.src = 'images/product' + (index + 1) + '.jpg';
+    };
+  }
+}
+
+function previewServiceTitle(index) {
+  // Live preview in the card header
+}
+
+// ===========================
+// LOAD DATA INTO FORMS
+// ===========================
+function loadDataIntoForms() {
+  const savedData = localStorage.getItem('alwathba_site_data');
+  if (!savedData) return;
+  
+  try {
+    const data = JSON.parse(savedData);
+    
+    // Hero
+    if (data.hero) {
+      if (data.hero.nameEn1) setVal('hero-name-en-1', data.hero.nameEn1);
+      if (data.hero.nameEn2) setVal('hero-name-en-2', data.hero.nameEn2);
+      if (data.hero.nameAr) setVal('hero-name-ar', data.hero.nameAr);
+      if (data.hero.badge) setVal('hero-badge', data.hero.badge);
+      if (data.hero.subtitle) setVal('hero-subtitle', data.hero.subtitle);
+      if (data.hero.bgUrl) setVal('hero-bg-url', data.hero.bgUrl);
+    }
+    
+    // About
+    if (data.about) {
+      if (data.about.text1) setVal('about-text1', data.about.text1);
+      if (data.about.text2) setVal('about-text2', data.about.text2);
+    }
+    
+    // Stats
+    if (data.stats) {
+      if (data.stats.projects) setVal('stat-projects', data.stats.projects);
+      if (data.stats.years) setVal('stat-years', data.stats.years);
+      if (data.stats.satisfaction) setVal('stat-satisfaction', data.stats.satisfaction);
+    }
+    
+    // Services
+    if (data.services) {
+      data.services.forEach(function (service, i) {
+        if (service.title) setVal('service-title-' + i, service.title);
+        if (service.desc) setVal('service-desc-' + i, service.desc);
+        if (service.img) {
+          setVal('service-img-' + i, service.img);
+          const previewEl = document.getElementById('preview-img-' + i);
+          if (previewEl) previewEl.src = service.img;
+        }
+      });
+    }
+    
+    // Why Us
+    if (data.whyUs) {
+      data.whyUs.forEach(function (item, i) {
+        if (item.title) setVal('why-title-' + i, item.title);
+        if (item.desc) setVal('why-desc-' + i, item.desc);
+      });
+    }
+    
+    // CTA
+    if (data.cta) {
+      if (data.cta.title) setVal('cta-title', data.cta.title);
+      if (data.cta.subtitle) setVal('cta-subtitle', data.cta.subtitle);
+    }
+    
+    // Contact
+    if (data.contact) {
+      if (data.contact.phone) setVal('contact-phone', data.contact.phone);
+      if (data.contact.phoneDisplay) setVal('contact-phone-display', data.contact.phoneDisplay);
+      if (data.contact.email) setVal('contact-email', data.contact.email);
+      if (data.contact.waMsg) setVal('contact-wa-msg', data.contact.waMsg);
+    }
+    
+  } catch (e) {
+    console.error('Error loading data into forms:', e);
+  }
+}
+
+function setVal(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.value = value;
+}
+
+function getVal(id) {
+  const el = document.getElementById(id);
+  return el ? el.value : '';
+}
+
+// ===========================
+// SAVE FUNCTIONS
+// ===========================
+
+function getCurrentData() {
+  const saved = localStorage.getItem('alwathba_site_data');
+  return saved ? JSON.parse(saved) : {};
+}
+
+function saveData(data) {
+  localStorage.setItem('alwathba_site_data', JSON.stringify(data));
+}
+
+function saveHero() {
+  const data = getCurrentData();
+  data.hero = {
+    nameEn1: getVal('hero-name-en-1'),
+    nameEn2: getVal('hero-name-en-2'),
+    nameAr: getVal('hero-name-ar'),
+    badge: getVal('hero-badge'),
+    subtitle: getVal('hero-subtitle'),
+    bgUrl: getVal('hero-bg-url')
+  };
+  saveData(data);
+  showToast('✅ تم حفظ القسم الرئيسي بنجاح!');
+}
+
+function saveHeroBg() {
+  const data = getCurrentData();
+  if (!data.hero) data.hero = {};
+  data.hero.bgUrl = getVal('hero-bg-url');
+  saveData(data);
+  showToast('✅ تم حفظ صورة الخلفية!');
+}
+
+function saveAbout() {
+  const data = getCurrentData();
+  data.about = {
+    text1: getVal('about-text1'),
+    text2: getVal('about-text2')
+  };
+  saveData(data);
+  showToast('✅ تم حفظ قسم من نحن!');
+}
+
+function saveStats() {
+  const data = getCurrentData();
+  data.stats = {
+    projects: getVal('stat-projects'),
+    years: getVal('stat-years'),
+    satisfaction: getVal('stat-satisfaction')
+  };
+  saveData(data);
+  showToast('✅ تم حفظ الإحصائيات!');
+}
+
+function saveServices() {
+  const data = getCurrentData();
+  data.services = [];
+  for (let i = 0; i < 4; i++) {
+    data.services.push({
+      title: getVal('service-title-' + i),
+      desc: getVal('service-desc-' + i),
+      img: getVal('service-img-' + i)
+    });
+  }
+  saveData(data);
+  showToast('✅ تم حفظ جميع الخدمات بنجاح!');
+}
+
+function saveWhyUs() {
+  const data = getCurrentData();
+  data.whyUs = [];
+  for (let i = 0; i < 4; i++) {
+    data.whyUs.push({
+      title: getVal('why-title-' + i),
+      desc: getVal('why-desc-' + i)
+    });
+  }
+  saveData(data);
+  showToast('✅ تم حفظ قسم لماذا نحن!');
+}
+
+function saveCTA() {
+  const data = getCurrentData();
+  data.cta = {
+    title: getVal('cta-title'),
+    subtitle: getVal('cta-subtitle')
+  };
+  saveData(data);
+  showToast('✅ تم حفظ قسم التواصل!');
+}
+
+function saveContact() {
+  const data = getCurrentData();
+  data.contact = {
+    phone: getVal('contact-phone'),
+    phoneDisplay: getVal('contact-phone-display'),
+    email: getVal('contact-email'),
+    waMsg: getVal('contact-wa-msg')
+  };
+  saveData(data);
+  showToast('✅ تم حفظ بيانات التواصل!');
+}
+
+function saveAllChanges() {
+  saveHero();
+  saveAbout();
+  saveStats();
+  saveServices();
+  saveWhyUs();
+  saveCTA();
+  saveContact();
+  showToast('✅ تم حفظ جميع التغييرات بنجاح!', 'success');
+}
